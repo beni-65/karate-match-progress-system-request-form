@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">  <!-- 検索エンジンに載せない -->
+  <title>空手試合進行システム 導入準備のお願い</title>
+  <style>
+    :root {
+      --ink: #1d1d1f; --sub: #5a5a62; --line: #dfe2e7; --bg: #f5f6f8; --paper: #fff;
+      --accent: #1f5583; --accent-bg: #eaf1f8; --label-w: 8.5em;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+      font-size: 15px; line-height: 1.7;
+      word-break: auto-phrase;   /* 文節の切れ目で改行する（対応ブラウザのみ） */
+      line-break: strict;
+      -webkit-text-size-adjust: 100%;
+    }
+    .page { max-width: 760px; margin: 0 auto; padding: 24px 20px 120px; }
+    h1 { font-size: 22px; line-height: 1.45; margin: 0 0 12px; }
+    h2 { font-size: 19px; margin: 40px 0 6px; padding-bottom: 6px; border-bottom: 2px solid var(--ink); }
+    h3 { font-size: 16px; margin: 26px 0 8px; padding-left: 10px; border-left: 4px solid var(--accent); }
+    p { margin: 6px 0; }
+    .lead { color: var(--sub); }
+    .lines { margin: 4px 0; padding: 0; list-style: none; }
+    .lines li { margin: 2px 0; }
+    .howto { margin: 8px 0; padding-left: 1.3em; }
+    .howto li { margin: 4px 0; }
+
+    /* ---------- カード ---------- */
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin: 12px 0; }
+    .card-title { font-weight: bold; font-size: 16px; }
+    .card-desc { color: var(--sub); font-size: 14px; margin: 2px 0 10px; }
+
+    /* ---------- 機器のチェックリスト ---------- */
+    .check-item { display: grid; grid-template-columns: 28px 1fr; gap: 0 10px; align-items: start; cursor: pointer; }
+    .check-item input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--accent); }
+    .check-item .qty { display: inline-block; font-size: 13px; color: var(--accent); background: var(--accent-bg); border-radius: 4px; padding: 0 8px; margin-left: 8px; font-weight: normal; vertical-align: 1px; }
+    .check-item .card-desc { margin-bottom: 0; }
+    .spec { margin: 6px 0 0; padding: 8px 12px; background: var(--bg); border-radius: 6px; font-size: 14px; }
+    .spec ul { margin: 2px 0 0; padding-left: 1.2em; }
+
+    /* ---------- 質問の行（ラベル列と入力列をそろえる） ---------- */
+    .row { display: grid; grid-template-columns: var(--label-w) 1fr; gap: 6px 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+    .card-title + .row, .card-desc + .row { border-top: none; }
+    .row-label { font-size: 14px; font-weight: bold; color: var(--sub); padding-top: 7px; }
+    .row.status { background: #fafbfc; margin: 0 -18px; padding: 10px 18px; border-radius: 0 0 10px 10px; }
+    .row.status:last-child { margin-bottom: -16px; }
+    .control { min-width: 0; }
+
+    /* 選択肢はボタン型（押しやすく、縦横がそろう） */
+    .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .opt { position: relative; }
+    .opt input { position: absolute; opacity: 0; pointer-events: none; }
+    .opt span {
+      display: inline-block; padding: 6px 14px; border: 1px solid #c8ccd4; border-radius: 999px;
+      background: #fff; font-size: 14px; line-height: 1.5; cursor: pointer; user-select: none;
+    }
+    .opt input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .opt input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    input[type=text], input[type=number], input[type=date], input[type=time], select, textarea {
+      font: inherit; font-size: 16px;  /* 16px 未満だと iPhone で拡大されるため */
+      padding: 6px 10px; border: 1px solid #c8ccd4; border-radius: 6px; background: #fff; color: var(--ink);
+      max-width: 100%;
+    }
+    input[type=text], textarea { width: 100%; }
+    input[type=number] { width: 7em; }
+    textarea { min-height: 5em; resize: vertical; }
+    .unit { margin-left: 6px; color: var(--sub); font-size: 14px; }
+
+    .times { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5em, 1fr)); gap: 8px 14px; }
+    .times label { display: grid; grid-template-columns: 4.5em 1fr; align-items: center; font-size: 14px; }
+
+    /* ---------- 試合時間の表 ---------- */
+    .tg-class { margin: 12px 0 0; }
+    .tg-class > summary { cursor: pointer; font-weight: bold; padding: 8px 12px; background: var(--accent-bg); border-radius: 6px; }
+    .tg-block { margin: 10px 0 14px; }
+    .tg-block-title { font-weight: bold; font-size: 14px; margin-bottom: 4px; }
+    table.tg { border-collapse: collapse; width: 100%; font-size: 14px; }
+    table.tg th, table.tg td { border: 1px solid var(--line); padding: 5px 6px; text-align: center; vertical-align: middle; }
+    table.tg th { background: var(--bg); font-weight: normal; color: var(--sub); }
+    table.tg th.round { text-align: left; white-space: nowrap; width: 6.5em; }
+    table.tg select { width: 100%; font-size: 15px; padding: 4px 2px; }
+    table.tg input.other { width: 100%; margin-top: 4px; font-size: 15px; padding: 4px 6px; display: none; }
+    table.tg input.other.show { display: block; }
+
+    /* ---------- 送信 ---------- */
+    .actions {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+      background: rgba(255,255,255,.97); border-top: 1px solid var(--line);
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    }
+    .actions-inner { max-width: 760px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn { padding: 10px 18px; border-radius: 8px; border: 1px solid #c8ccd4; background: #fff; color: var(--ink); font-size: 15px; cursor: pointer; }
+    .btn.primary { background: #06c755; border-color: #06c755; color: #fff; font-weight: bold; }
+    .actions .btn.primary { flex: 1 1 12em; }
+
+    /* ---------- 最後の案内 ---------- */
+    .end-card { margin: 32px 0 0; padding: 22px 18px; background: var(--accent-bg); border-radius: 10px; text-align: center; }
+    .end-title { font-weight: bold; font-size: 17px; margin-bottom: 6px; }
+    .end-card .btn { margin-top: 14px; width: 100%; max-width: 360px; padding: 12px; font-size: 16px; }
+
+    /* ---------- 入力チェック ---------- */
+    .card.has-error { border-color: #c62828; box-shadow: inset 0 0 0 1px #c62828; }
+    .card.has-warn  { border-color: #d98c00; box-shadow: inset 0 0 0 1px #d98c00; }
+    .card-msg:empty { display: none; }
+    .card-msg { margin-top: 10px; font-size: 14px; }
+    .card-msg div { padding: 6px 10px; border-radius: 6px; margin-top: 6px; }
+    .card-msg .e { background: #fdecea; color: #b3261e; }
+    .card-msg .w { background: #fff4e0; color: #8a5300; }
+
+    /* ---------- ダイアログ ---------- */
+    .modal { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal[hidden] { display: none; }
+    .modal-box { background: #fff; border-radius: 12px; width: 100%; max-width: 520px; max-height: 86vh; overflow: auto; padding: 22px 20px 18px; }
+    .modal-title { font-weight: bold; font-size: 18px; margin-bottom: 10px; }
+    .modal-body { font-size: 15px; }
+    .modal-body ul.jump { list-style: none; padding: 0; margin: 10px 0; }
+    .modal-body ul.jump li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; margin: 6px 0; cursor: pointer; }
+    .modal-body ul.jump li b { display: block; }
+    .modal-body ul.jump li.e { border-color: #e6a19c; background: #fdecea; }
+    .modal-body ul.jump li.w { border-color: #f0c987; background: #fff8ec; }
+    .modal-body textarea { width: 100%; min-height: 12em; font-size: 14px; margin-top: 8px; }
+    .modal-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .modal-btns .btn { flex: 1 1 10em; }
+    .thanks-mark { font-size: 40px; text-align: center; color: #06c755; line-height: 1; margin-bottom: 6px; }
+
+    /* ---------- スマホ ---------- */
+    /* 文節改行に未対応のブラウザ（iPhone の Safari など）向け。区切りは JavaScript で入れる */
+    body.phrase-fallback { word-break: keep-all; overflow-wrap: anywhere; }
+
+    /* JavaScript が動かない画面（ファイルのプレビューなど）向けの案内 */
+    .nojs { margin: 16px 0; padding: 14px 16px; border: 2px solid #c62828; border-radius: 10px; background: #fdecea; color: #8c1d18; font-weight: bold; }
+    .nojs p { margin: 4px 0; font-weight: normal; }
+
+    @media (max-width: 600px) {
+      .page { padding: 18px 14px 140px; }
+      h1 { font-size: 20px; }
+      .card { padding: 14px; }
+      .row { grid-template-columns: 1fr; gap: 6px; }
+      .row-label { padding-top: 0; }
+      .row.status { margin: 0 -14px; padding: 10px 14px; }
+      .row.status:last-child { margin-bottom: -14px; }
+      .actions .btn { flex: 1 1 auto; padding: 10px 12px; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .actions, .end-card .btn, .modal { display: none !important; }
+      .card { break-inside: avoid; }
+      .tg-class { display: block; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <h1>空手試合進行システム<br>導入準備のお願い</h1>
+  <p class="lead">大会でシステムをお使いいただくために、ご用意いただきたい機器と、事前にお知らせいただきたい情報をまとめました。</p>
+
+  <div class="nojs" id="nojs">
+    この画面では、入力欄が表示されません。
+    <p>ファイルのプレビュー画面では、記入できない仕組みになっています。</p>
+    <p>お送りしたリンク（URL）を押して、ブラウザで開いてください。</p>
+  </div>
+
+  <h2>ご記入のしかた</h2>
+  <ol class="howto">
+    <li>「ご用意いただくもの」は、準備のチェックリストです。<br>ご返信は不要です。</li>
+    <li>「ご提供いただきたい情報」は、わかる範囲でご記入ください。<br>決まっていない項目は「未定」、申し込み締め切り後に決まる項目は「申し込み後に決まる」を選んでください。空欄でも構いません。</li>
+    <li>入力した内容は自動で保存されます。<br>同じスマホ・パソコンで開けば、続きから書けます。</li>
+    <li>書き終わったら、画面下の「回答をコピー」を押して、LINE やメールに貼り付けて送ってください。</li>
+  </ol>
+
+  <div class="card" id="respondent"></div>
+
+  <h2>ご用意いただくもの（機器・設備）</h2>
+  <ul class="lines">
+    <li>このシステムは、パソコンとスマホのブラウザで動きます。</li>
+    <li>専用の機械やアプリのインストールは必要ありません。</li>
+    <li>会場でインターネットにつながることが、いちばん大切な条件です。</li>
+    <li>「コート数」は、大会で使うコート（試合場）の数です。<br>例：4 コートの大会なら、コート用パソコンは 4 台です。</li>
+  </ul>
+  <h3>必ずご用意いただくもの</h3>
+  <div id="equip-required"></div>
+  <h3>あると安心なもの</h3>
+  <div id="equip-optional"></div>
+
+  <h2>ご提供いただきたい情報</h2>
+  <p>システムの設定に使います。</p>
+  <h3>大会の基本情報</h3>
+  <div id="sec-basic"></div>
+  <h3>会場の環境</h3>
+  <div id="sec-venue"></div>
+  <h3>選手・試合のデータ</h3>
+  <ul class="lines">
+    <li>Excel などの表でいただけると助かります。形式は問いません。</li>
+    <li>いただいたデータは、こちらでシステムに登録します。</li>
+  </ul>
+  <div id="sec-data"></div>
+  <h3>試合ルール</h3>
+  <p>大会ごとに異なるため、システムに設定する前に確認させてください。</p>
+  <div id="sec-rules"></div>
+
+  <h2>その他</h2>
+  <div class="card" id="remarks"></div>
+
+  <div class="end-card">
+    <div class="end-title">ご記入おつかれさまでした</div>
+    <ul class="lines">
+      <li>以上で質問は終わりです。</li>
+      <li>下の「回答をコピー」を押して、<br>LINE やメールに貼り付けて送ってください。</li>
+    </ul>
+    <button type="button" class="btn primary" data-copy>回答をコピー</button>
+  </div>
+
+</div>
+
+<div class="actions">
+  <div class="actions-inner">
+    <button type="button" class="btn primary" data-copy>回答をコピー</button>
+    <button type="button" class="btn" id="btnPrint">印刷・PDF</button>
+    <button type="button" class="btn" id="btnClear">入力を消す</button>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-btns" id="modalBtns"></div>
+  </div>
+</div>
+
+<script>
+// JavaScript が動いているので、プレビュー向けの案内は消す
+document.getElementById("nojs").remove();
+
+// ============================================================
+// 機器のチェックリスト（返信不要。チェック状態だけ保存する）
+// ============================================================
+const EQUIPMENT = {
+  "equip-required": [
+    { title: "コート用パソコン", qty: "コート数",
+      desc: ["タイマー・得点・結果の入力に使います。", "ノートパソコンで構いません。"],
+      spec: ["Windows 10・11、または Mac", "メモリ 4GB 以上（8GB あると安心）", "Wi-Fi につながること", "HDMI 端子（ない場合は変換アダプター）", "キーボードで操作するため、タブレットではなくパソコン"] },
+    { title: "本部用パソコン", qty: "1 台",
+      desc: ["全コートの進み具合の確認と、試合結果の訂正に使います。", "コート用パソコンと同じくらいのもので構いません。"] },
+    { title: "大型モニター（テレビ可）", qty: "コート数",
+      desc: ["選手名・タイマー・得点を会場に表示します。", "HDMI 端子のあるもの。", "観客から見える高さに置ける台・スタンドもご用意ください。"] },
+    { title: "HDMI ケーブル", qty: "コート数",
+      desc: ["コート用パソコンとモニターをつなぎます。", "パソコンからモニターまで届く長さのもの。"] },
+    { title: "スピーカー", qty: "コート数",
+      desc: ["選手入場・試合結果のアナウンスと、試合終了のアラームを流します。", "会場の放送設備を使う場合は不要です。"] },
+    { title: "インターネット回線", qty: "1 式",
+      desc: ["会場の Wi-Fi、またはモバイル Wi-Fi ルーター。", "コート用・本部用のパソコンが、すべて同時につながること。", "観客のスマホは各自の通信を使うため、含めなくて構いません。"] },
+    { title: "電源・延長コード・電源タップ", qty: "コート数＋本部",
+      desc: ["パソコン・モニター・スピーカーを 1 日つけたままにします。", "コンセントからコートまで届く長さのもの。"] },
+  ],
+  "equip-optional": [
+    { title: "予備のパソコン", qty: "1 台", desc: ["コート用パソコンが故障したときの交換用。"] },
+    { title: "予備の通信手段", qty: "1 台", desc: ["会場の Wi-Fi が切れたときのため。", "モバイル Wi-Fi ルーター、またはスマホのテザリング。"] },
+    { title: "マウス", qty: "コート数", desc: ["画面の操作用。", "主な操作はキーボードでもできるため、なくても進行できます。"] },
+    { title: "スマホ（招集係用）", qty: "招集係の人数", desc: ["各コートの進み具合を確認します。", "スタッフご自身のスマホで構いません。アプリは不要です。"] },
+  ],
+};
+
+// ============================================================
+// 質問の定義
+// ============================================================
+const STATUS = { type: "radio", k: "状況", opts: ["決まっている", "未定", "申し込み後に決まる"], status: true };
+
+const dataItem = (title, desc) => ({
+  title, desc,
+  fields: [
+    { type: "date",  k: "お渡しできる日" },
+    { type: "radio", k: "形式", opts: ["Excel", "紙", "その他"] },
+    { type: "check", k: "ひな形", opts: ["ひな形がほしい"] },
+    { type: "radio", k: "状況", opts: ["決まっている", "未定", "申し込み締め切り後に決まる"], status: true },
+  ],
+});
+
+const TIME_CLASSES = ["はじめの一歩クラス", "初級クラス", "中級クラス", "上級クラス"];
+const TIME_DIVS    = ["幼年", "小学", "中・高", "一般"];
+const TIME_ROUNDS  = ["予選", "3位決定戦", "準決勝", "決勝"];
+const TIME_PERIODS = ["本戦", "延長", "再延長"];
+const TIME_OPTS    = ["1:00", "1:30", "2:00", "なし", "その他"];
+
+const SECTIONS = [
+  { id: "respondent", title: "ご記入者", single: true, items: [
+    { title: "ご記入者", fields: [{ type: "text", k: "会館名", required: true }] },
+  ]},
+
+  { id: "sec-basic", title: "大会の基本情報", items: [
+    { title: "大会名", desc: ["画面やスマホに表示します。"], fields: [{ type: "text", k: "大会名" }, STATUS] },
+    { title: "開催日", fields: [{ type: "date", k: "開催日" }, STATUS] },
+    { title: "会場名・住所", fields: [{ type: "text", k: "会場名" }, { type: "text", k: "住所" }, STATUS] },
+    { title: "コート数とコート名", fields: [{ type: "number", k: "コート数", unit: "コート" }, { type: "text", k: "コート名", ph: "例：A〜D" }, STATUS] },
+    { title: "当日のタイムテーブル", desc: ["選手・保護者のスマホに「13:00 より試合再開」などと表示します。", "わかる時刻だけで構いません。"],
+      fields: [{ type: "times", k: "時刻", opts: ["開場", "開会式", "試合開始", "昼休憩", "試合再開", "表彰式", "終了"] }, STATUS] },
+    { title: "参加選手数の見込み", fields: [{ type: "number", k: "人数", unit: "人" }, STATUS] },
+  ]},
+
+  { id: "sec-venue", title: "会場の環境", items: [
+    { title: "インターネット環境", desc: ["わからない場合は、会場の管理者に確認いただくか、モバイル Wi-Fi ルーターをご用意ください。"],
+      fields: [
+        { type: "radio", k: "会場の Wi-Fi", opts: ["ある", "ない", "わからない"] },
+        { type: "text",  k: "同時接続の上限", ph: "例：20 台まで" },
+        { type: "radio", k: "利用の申し込み", opts: ["必要", "不要", "わからない"] },
+      ] },
+    { title: "携帯電話の電波", desc: ["選手・保護者がスマホで試合の進み具合を見るため、会場内でスマホがつながるか確認させてください。"],
+      fields: [{ type: "radio", k: "電波", opts: ["つながる", "つながりにくい場所がある", "わからない"] }] },
+  ]},
+
+  { id: "sec-data", title: "選手・試合のデータ", items: [
+    dataItem("選手名簿", ["ゼッケン番号、氏名、ふりがな、所属道場・支部、出場クラス。", "ふりがなは選手入場アナウンスに使います。", "体重別のクラスがある場合は体重区分も。"]),
+    dataItem("道場一覧", ["参加道場と支部名。"]),
+    dataItem("クラス一覧", ["レベル（はじめの一歩・初級・中級・上級など）、学年、性別、体重区分の組み合わせ。"]),
+    dataItem("トーナメント表", ["クラスごとの組み合わせと、どのコートで何番目に行うか。"]),
+  ]},
+
+  { id: "sec-rules", title: "試合ルール", items: [
+    { title: "試合時間", desc: ["部門・ラウンドごとに、本戦・延長・再延長の時間を選んでください。", "延長・再延長をしない場合は「なし」を選んでください。", "クラスによって時間が変わる場合は「クラスごとに異なる」を選ぶと、クラス別に入力できます。"],
+      fields: [
+        { type: "radio", k: "クラスによる違い", name: "time_mode", opts: ["全クラス同じ", "クラスごとに異なる", "別の資料で送る", "未定"] },
+        { type: "timegrid", k: "試合時間" },
+      ] },
+    { title: "延長でも決着しない場合の決め方",
+      fields: [
+        { type: "radio", k: "決め方", opts: ["マスト（必ず旗判定で決める）", "体重差で決める", "クラスによって異なる", "未定"] },
+        { type: "text",  k: "補足", ph: "クラスによって異なる場合の内容など" },
+      ],
+      check: v => v(0) === "クラスによって異なる" && !v(1) ? "「クラスによって異なる」の内容を、補足に書いてください。" : "" },
+    { title: "幼年の体重制限",
+      fields: [{ type: "radio", k: "体重制限", opts: ["設ける", "設けない", "未定"] }, { type: "text", k: "補足", ph: "設ける場合の内容" }],
+      check: v => v(0) === "設ける" && !v(1) ? "体重制限の内容を、補足に書いてください。" : "" },
+    { title: "三つ巴（3 人の総当たり）", desc: ["三つ巴を行う場合の勝者の決め方（勝ち数が並んだときなど）。"],
+      fields: [{ type: "textarea", k: "決め方" }, STATUS] },
+    { title: "入賞の種類と決め方",
+      fields: [
+        { type: "check", k: "入賞", opts: ["優勝", "準優勝", "3 位", "敢闘賞"] },
+        { type: "text",  k: "その他の賞" },
+        { type: "text",  k: "敢闘賞の決め方", ph: "誰がどう決めるか" },
+        STATUS,
+      ] },
+    { title: "勝ち方の種類", desc: ["システムで用意している勝ち方です。", "使わないものは選択を外してください。"],
+      fields: [
+        { type: "check", k: "勝ち方", opts: ["一本勝ち", "判定勝ち", "相手の欠場", "相手の棄権", "相手の失格"], checked: true },
+        { type: "text",  k: "その他の勝ち方" },
+      ],
+      check: v => !v(0) && !v(1) ? "勝ち方が 1 つも選ばれていません。" : "" },
+    { title: "3 位決定戦",
+      fields: [{ type: "radio", k: "3 位決定戦", opts: ["行う", "行わない（3 位を 2 名とする）", "未定"] }] },
+  ]},
+
+  { id: "remarks", title: "その他", single: true, items: [
+    { title: "その他・ご質問", fields: [{ type: "textarea", k: "内容" }] },
+  ]},
+];
+
+// ============================================================
+// 描画
+// ============================================================
+const esc   = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const lines = arr => arr && arr.length ? `<ul class="lines">${arr.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
+
+// 機器
+for (const [hostId, list] of Object.entries(EQUIPMENT)) {
+  document.getElementById(hostId).innerHTML = list.map((e, i) => `
+    <label class="card check-item">
+      <input type="checkbox" name="${hostId}_${i}">
+      <div>
+        <div class="card-title">${esc(e.title)}<span class="qty">${esc(e.qty)}</span></div>
+        <div class="card-desc">${lines(e.desc)}${e.spec ? `<div class="spec">目安のスペック<ul>${e.spec.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>` : ""}</div>
+      </div>
+    </label>`).join("");
+}
+
+// 試合時間の表（クラス共通 1 つ ＋ クラス別 4 つ。選んだ方だけ表示する）
+function timeTable(prefix) {
+  return TIME_DIVS.map((d, di) => `
+    <div class="tg-block">
+      <div class="tg-block-title">${esc(d)}</div>
+      <table class="tg">
+        <tr><th></th>${TIME_PERIODS.map(p => `<th>${esc(p)}</th>`).join("")}</tr>
+        ${TIME_ROUNDS.map((r, ri) => `<tr><th class="round">${esc(r)}</th>${TIME_PERIODS.map((p, pi) => {
+          const n = `${prefix}_${di}_${ri}_${pi}`;
+          return `<td><select name="${n}"><option value="">—</option>${TIME_OPTS.map(o => `<option>${o}</option>`).join("")}</select>`
+               + `<input type="text" class="other" name="${n}_x" placeholder="例 2:30"></td>`;
+        }).join("")}</tr>`).join("")}
+      </table>
+    </div>`).join("");
+}
+
+function fieldHtml(f, name) {
+  const row = (inner, cls = "") => `<div class="row${cls}"><div class="row-label">${esc(f.k)}</div><div class="control">${inner}</div></div>`;
+  switch (f.type) {
+    case "radio":
+      return row(`<div class="opts">${f.opts.map(o =>
+        `<label class="opt"><input type="radio" name="${name}" value="${esc(o)}"><span>${esc(o)}</span></label>`).join("")}</div>`,
+        f.status ? " status" : "");
+    case "check":
+      return row(`<div class="opts">${f.opts.map((o, i) =>
+        `<label class="opt"><input type="checkbox" name="${name}_${i}" value="${esc(o)}"${f.checked ? " checked" : ""}><span>${esc(o)}</span></label>`).join("")}</div>`);
+    case "text":
+      return row(`<input type="text" name="${name}" placeholder="${esc(f.ph ?? "")}" value="${esc(f.value ?? "")}">`);
+    case "textarea":
+      return row(`<textarea name="${name}"></textarea>`);
+    case "number":
+      return row(`<input type="number" inputmode="numeric" min="0" step="1" name="${name}"><span class="unit">${esc(f.unit ?? "")}</span>`);
+    case "date":
+      return row(`<input type="date" name="${name}">`);
+    case "times":
+      return row(`<div class="times">${f.opts.map((o, i) =>
+        `<label><span>${esc(o)}</span><input type="time" name="${name}_${i}"></label>`).join("")}</div>`);
+    case "timegrid":
+      return `<div id="tg-common" class="tg-wrap">${timeTable("tg_all")}</div>
+        <div id="tg-classes" class="tg-wrap">${TIME_CLASSES.map((c, ci) =>
+          `<details class="tg-class"${ci === 0 ? " open" : ""}><summary>${esc(c)}</summary>${timeTable(`tg_c${ci}`)}</details>`).join("")}</div>`;
+  }
+  return "";
+}
+
+const ALL_ITEMS = [];
+for (const sec of SECTIONS) {
+  const host = document.getElementById(sec.id);
+  sec.items.forEach((item, ii) => {
+    item.names = item.fields.map((f, fi) => f.name ?? `${sec.id}_${ii}_${fi}`);
+    const inner = `<div class="card-title">${esc(item.title)}</div>`
+      + (item.desc ? `<div class="card-desc">${lines(item.desc)}</div>` : "")
+      + item.fields.map((f, fi) => fieldHtml(f, item.names[fi])).join("")
+      + `<div class="card-msg"></div>`;
+    if (sec.single) { host.innerHTML = inner; item.el = host; }
+    else {
+      host.insertAdjacentHTML("beforeend", `<div class="card">${inner}</div>`);
+      item.el = host.lastElementChild;
+    }
+    item.el.dataset.item = ALL_ITEMS.length;
+    item.answerable = !sec.single;   // 未記入の数に数える項目（ご記入者・その他は除く）
+    ALL_ITEMS.push(item);
+  });
+}
+
+// ============================================================
+// 表示の切り替え
+// ============================================================
+const page = document.body;
+const timeMode = () => page.querySelector('input[name="time_mode"]:checked')?.value ?? "";
+
+function refresh() {
+  const mode = timeMode();
+  document.getElementById("tg-common").style.display  = mode === "全クラス同じ" ? "" : "none";
+  document.getElementById("tg-classes").style.display = mode === "クラスごとに異なる" ? "" : "none";
+  for (const sel of page.querySelectorAll("table.tg select")) {
+    page.querySelector(`[name="${sel.name}_x"]`).classList.toggle("show", sel.value === "その他");
+  }
+}
+
+// ============================================================
+// 自動保存（この端末のブラウザに保存）
+// ============================================================
+const STORE_KEY = "karate-system-request-v2";
+const inputs = () => [...page.querySelectorAll(".page input, .page textarea, .page select")];
+
+function save() {
+  const data = {};
+  for (const el of inputs()) {
+    if (el.type === "radio") { if (el.checked) data[el.name] = el.value; }
+    else if (el.type === "checkbox") data[el.name] = el.checked;
+    else data[el.name] = el.value;
+  }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch { /* 保存できない環境では何もしない */ }
+}
+
+function load() {
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(STORE_KEY) ?? "null"); } catch { /* 読めない環境 */ }
+  if (!data) return;
+  for (const el of inputs()) {
+    if (!(el.name in data)) { if (el.type === "radio") el.checked = false; continue; }
+    if (el.type === "radio") el.checked = data[el.name] === el.value;
+    else if (el.type === "checkbox") el.checked = data[el.name];
+    else el.value = data[el.name];
+  }
+}
+
+function onEdit(e) {
+  refresh();
+  save();
+  // 直した項目だけ、その場でチェックし直す
+  const card = e.target.closest("[data-item]");
+  if (card) showResult(ALL_ITEMS[card.dataset.item], validateItem(ALL_ITEMS[card.dataset.item]));
+}
+page.addEventListener("input",  onEdit);
+page.addEventListener("change", onEdit);
+load();
+refresh();
+
+// ============================================================
+// 文節での改行（word-break: auto-phrase に未対応のブラウザ向け）
+//   単語に区切り、助詞・句読点・括弧の中身は前の語につなげて、区切りに <wbr> を入れる
+// ============================================================
+const PHRASE_FALLBACK = !(window.CSS && CSS.supports && CSS.supports("word-break", "auto-phrase"))
+  && typeof Intl !== "undefined" && "Segmenter" in Intl;
+const segmenter = PHRASE_FALLBACK ? new Intl.Segmenter("ja", { granularity: "word" }) : null;
+
+function phraseChunks(text) {
+  const chunks = [];
+  let depth = 0;   // 括弧の中にいる深さ（括弧の中は切らない）
+  for (const { segment: s } of segmenter.segment(text)) {
+    const prev    = chunks.length ? chunks[chunks.length - 1] : null;
+    const isPunct = /^[s、。，．・」）)』】］！？!?：:…〜～]+$/.test(s);
+    const isKana  = /^[ぁ-ゖー]+$/.test(s);
+    const joinsWord = prev !== null && /[ァ-ヶーA-Za-z0-9-]$/.test(prev) && /^[ァ-ヶーA-Za-z0-9-]/.test(s);
+    const attach = prev !== null && (depth > 0 || isPunct || joinsWord || (isKana && !/[。、！？]$/.test(prev)));
+    if (attach) chunks[chunks.length - 1] += s; else chunks.push(s);
+    depth += (s.match(/[「（(『【［]/g) || []).length - (s.match(/[」）)』】］]/g) || []).length;
+    if (depth < 0) depth = 0;
+  }
+  return chunks;
+}
+
+function applyPhraseBreaks(root) {
+  if (!PHRASE_FALLBACK) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: n => /[ぁ-んァ-ヶ一-龠]/.test(n.nodeValue) && !n.parentElement.closest("script, style, textarea, select, option, [data-phrased]")
+      ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    const span = document.createElement("span");
+    span.dataset.phrased = "";
+    phraseChunks(node.nodeValue).forEach((c, i) => {
+      if (i > 0) span.appendChild(document.createElement("wbr"));
+      span.appendChild(document.createTextNode(c));
+    });
+    node.replaceWith(span);
+  }
+}
+
+if (PHRASE_FALLBACK) document.body.classList.add("phrase-fallback");
+applyPhraseBreaks(document.body);
+
+// ============================================================
+// 回答のテキスト化（機器のチェックリストは含めない）
+// ============================================================
+// 全角の数字・コロンを半角にそろえる
+const toHalf = s => s.replace(/[０-９：]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+const val = name => toHalf(page.querySelector(`[name="${name}"]`)?.value.trim() ?? "");
+
+function timeText(prefix, indent) {
+  const out = [];
+  TIME_DIVS.forEach((d, di) => TIME_ROUNDS.forEach((r, ri) => {
+    const cells = TIME_PERIODS.map((p, pi) => {
+      const n = `${prefix}_${di}_${ri}_${pi}`;
+      const v = val(n) === "その他" ? (val(`${n}_x`) || "その他") : val(n);
+      return v ? `${p} ${v}` : "";
+    }).filter(Boolean);
+    if (cells.length) out.push(`${indent}${d}・${r}：${cells.join(" / ")}`);
+  }));
+  return out;
+}
+
+function fieldText(f, name) {
+  switch (f.type) {
+    case "radio":
+      return page.querySelector(`input[name="${name}"]:checked`)?.value ?? "";
+    case "check":
+      return f.opts.filter((_, i) => page.querySelector(`[name="${name}_${i}"]`).checked).join("、");
+    case "number": {
+      const v = val(name);
+      return v ? `${v} ${f.unit ?? ""}`.trim() : "";
+    }
+    case "times":
+      return f.opts.map((o, i) => [o, val(`${name}_${i}`)]).filter(([, v]) => v).map(([o, v]) => `${o} ${v}`).join(" / ");
+    case "timegrid": {
+      const mode = timeMode();
+      let rows = [];
+      if (mode === "全クラス同じ") rows = timeText("tg_all", "    ");
+      if (mode === "クラスごとに異なる") {
+        TIME_CLASSES.forEach((c, ci) => {
+          const r = timeText(`tg_c${ci}`, "      ");
+          if (r.length) rows.push(`    ＜${c}＞`, ...r);
+        });
+      }
+      return rows.length ? "\n" + rows.join("\n") : "";
+    }
+    default:
+      return val(name);
+  }
+}
+
+function buildText() {
+  const out = ["空手試合進行システム 導入準備のお願い　ご回答"];
+  for (const sec of SECTIONS) {
+    out.push("", `【${sec.title}】`);
+    for (const item of sec.items) {
+      const parts = item.fields.map((f, fi) => [f.k, fieldText(f, item.names[fi])]).filter(([, v]) => v);
+      if (!sec.single) out.push(`■ ${item.title}`);
+      if (parts.length === 0) out.push("  （未記入）");
+      for (const [k, v] of parts) out.push(`  ${k}：${v}`);
+    }
+  }
+  return out.join("\n");
+}
+
+// ============================================================
+// 入力チェック
+//   エラー：直さないと送れない（形式の誤りなど）
+//   確認　：そのままでも送れるが、確認してほしい
+// ============================================================
+const TIME_RE = /^\d{1,2}:[0-5]\d$/;
+
+// 表示中の試合時間の表（クラス共通 or クラス別）の接頭辞
+function visibleTimePrefixes() {
+  const mode = timeMode();
+  if (mode === "全クラス同じ") return ["tg_all"];
+  if (mode === "クラスごとに異なる") return TIME_CLASSES.map((_, ci) => `tg_c${ci}`);
+  return [];
+}
+
+function validateItem(item) {
+  const errors = [], warns = [];
+  const v = fi => fieldText(item.fields[fi], item.names[fi]);
+
+  item.fields.forEach((f, fi) => {
+    const name = item.names[fi];
+
+    // ブラウザが読み取れない入力（数字欄に文字など）
+    const bad = [...page.querySelectorAll(`[name="${name}"], [name^="${name}_"]`)].some(el => el.validity && el.validity.badInput);
+    if (bad) errors.push(`「${f.k}」の入力が正しくありません。`);
+
+    if (f.required && !v(fi)) errors.push(`「${f.k}」を入力してください。`);
+
+    if (f.type === "number" && v(fi)) {
+      const n = Number(val(name));
+      if (!Number.isInteger(n) || n < 0) errors.push(`「${f.k}」は 0 以上の整数で入力してください。`);
+    }
+
+    if (f.type === "timegrid") {
+      let missing = false, badFormat = false, any = false;
+      for (const prefix of visibleTimePrefixes()) {
+        for (const sel of page.querySelectorAll(`select[name^="${prefix}_"]`)) {
+          if (sel.value) any = true;
+          if (sel.value !== "その他") continue;
+          const x = val(`${sel.name}_x`);
+          if (!x) missing = true;
+          else if (!TIME_RE.test(x)) badFormat = true;
+        }
+      }
+      if (missing)   errors.push("「その他」を選んだ欄に、時間を入力してください（例 2:30）。");
+      if (badFormat) errors.push("時間は「2:30」のように、分:秒 で入力してください。");
+      if (visibleTimePrefixes().length && !any) warns.push("試合時間が 1 つも選ばれていません。");
+    }
+  });
+
+  // 「決まっている」なのに中身が空
+  const si = item.fields.findIndex(f => f.status);
+  if (si >= 0 && v(si) === "決まっている" && item.fields.every((f, fi) => fi === si || !v(fi))) {
+    warns.push("「決まっている」が選ばれていますが、内容が入力されていません。");
+  }
+
+  if (item.check) { const w = item.check(v); if (w) warns.push(w); }
+
+  const empty = item.fields.every((_, fi) => !v(fi));
+  return { errors, warns, empty };
+}
+
+function showResult(item, r) {
+  item.el.classList.toggle("has-error", r.errors.length > 0);
+  item.el.classList.toggle("has-warn", r.errors.length === 0 && r.warns.length > 0);
+  const box = item.el.querySelector(".card-msg");
+  box.innerHTML =
+    r.errors.map(t => `<div class="e">${esc(t)}</div>`).join("") +
+    r.warns.map(t => `<div class="w">${esc(t)}</div>`).join("");
+  applyPhraseBreaks(box);
+}
+
+function validateAll() {
+  return ALL_ITEMS.map(item => {
+    const r = validateItem(item);
+    showResult(item, r);
+    return { item, ...r };
+  });
+}
+
+// ============================================================
+// ダイアログ
+// ============================================================
+const modal = document.getElementById("modal");
+
+function openModal(title, bodyHtml, buttons) {
+  document.getElementById("modalTitle").innerHTML = title;
+  document.getElementById("modalBody").innerHTML  = bodyHtml;
+  applyPhraseBreaks(modal);
+  const btns = document.getElementById("modalBtns");
+  btns.innerHTML = "";
+  for (const b of buttons) {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "btn" + (b.primary ? " primary" : "");
+    el.textContent = b.label;
+    el.addEventListener("click", b.onClick);
+    btns.appendChild(el);
+  }
+  modal.hidden = false;
+  // 項目名を押すとその項目へ移動する
+  for (const li of modal.querySelectorAll("li[data-jump]")) {
+    li.addEventListener("click", () => {
+      closeModal();
+      ALL_ITEMS[li.dataset.jump].el.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
+}
+const closeModal = () => { modal.hidden = true; };
+modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+
+const jumpList = (rows, cls, key) => `<ul class="jump">${rows.map(r =>
+  `<li class="${cls}" data-jump="${r.item.el.dataset.item}"><b>${esc(r.item.title)}</b>${r[key].map(esc).join("<br>")}</li>`).join("")}</ul>`;
+
+// ============================================================
+// コピー
+// ============================================================
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // 古いブラウザや LINE 内ブラウザ向けの予備の方法
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch { ok = false; }
+    ta.remove();
+    return ok;
+  }
+}
+
+async function doCopy() {
+  const text = buildText();
+  const ok = await copyText(text);
+  const head = `<div class="thanks-mark">✓</div>`;
+  if (ok) {
+    openModal(`${head}ご入力ありがとうございます`,
+      `<ul class="lines">
+        <li>回答をコピーしました。</li>
+        <li>LINE やメールに貼り付けて送ってください。</li>
+        <li>あとで内容を直した場合は、もう一度「回答をコピー」を押してください。</li>
+      </ul>`,
+      [{ label: "閉じる", primary: true, onClick: closeModal }]);
+  } else {
+    openModal(`${head}ご入力ありがとうございます`,
+      `<ul class="lines">
+        <li>自動でコピーできませんでした。</li>
+        <li>下の枠の文章を長押しして「すべて選択」→「コピー」し、LINE やメールに貼り付けて送ってください。</li>
+      </ul>
+      <textarea readonly>${esc(text)}</textarea>`,
+      [{ label: "閉じる", primary: true, onClick: closeModal }]);
+  }
+}
+
+function onCopy() {
+  const results = validateAll();
+  const errs  = results.filter(r => r.errors.length);
+  const warns = results.filter(r => !r.errors.length && r.warns.length);
+  const empty = results.filter(r => r.item.answerable && r.empty);
+
+  if (errs.length) {
+    openModal("入力内容を確認してください",
+      `<p>次の項目に、直していただきたいところがあります。<br>項目を押すと、その場所へ移動します。</p>${jumpList(errs, "e", "errors")}`,
+      [{ label: "戻って直す", primary: true, onClick: closeModal }]);
+    return;
+  }
+
+  if (warns.length || empty.length) {
+    openModal("送る前にご確認ください",
+      (warns.length ? `<p>次の項目をご確認ください。<br>このままでも送れます。</p>${jumpList(warns, "w", "warns")}` : "")
+      + (empty.length ? `<p>未記入の項目が ${empty.length} 件あります。<br>わからない項目は、空欄のままで構いません。</p>` : ""),
+      [
+        { label: "このままコピーする", primary: true, onClick: () => { closeModal(); doCopy(); } },
+        { label: "戻って直す", onClick: closeModal },
+      ]);
+    return;
+  }
+
+  doCopy();
+}
+
+// ============================================================
+// ボタン
+// ============================================================
+for (const b of document.querySelectorAll("[data-copy]")) b.addEventListener("click", onCopy);
+
+document.getElementById("btnPrint").addEventListener("click", () => window.print());
+
+document.getElementById("btnClear").addEventListener("click", () => {
+  if (!confirm("入力した内容をすべて消します。よろしいですか？")) return;
+  try { localStorage.removeItem(STORE_KEY); } catch { /* 何もしない */ }
+  location.reload();
+});
+</script>
+</body>
+</html>
