@@ -522,7 +522,7 @@ function phraseChunks(text) {
     const isKana  = /^[ぁ-ゖー]+$/.test(s);
     const joinsWord = prev !== null && /[ァ-ヶーA-Za-z0-9\-]$/.test(prev) && /^[ァ-ヶーA-Za-z0-9\-]/.test(s);
     const isPrefix = prev === "ご" || prev === "お";   // 「ご用意」「お知らせ」の接頭語は次の語につなげる
-    const attach = prev !== null && (depth > 0 || isPrefix || isPunct || joinsWord || (isKana && s !== "お" && s !== "ご" && !/[。、！？\s]$/.test(prev)));
+    const attach = prev !== null && (depth > 0 || isPrefix || isPunct || joinsWord || (isKana && s !== "お" && s !== "ご" && !/[。、！？]$/.test(prev)));
     if (attach) chunks[chunks.length - 1] += s; else chunks.push(s);
     depth += (s.match(OPEN_RE) || []).length - (s.match(CLOSE_RE) || []).length;
     if (depth < 0) depth = 0;
