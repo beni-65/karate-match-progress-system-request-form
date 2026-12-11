@@ -55,7 +55,7 @@
     .opts { display: flex; flex-wrap: wrap; gap: 8px; }
     .opt { position: relative; }
     .opt input { position: absolute; opacity: 0; pointer-events: none; }
-    .opt span {
+    .opt > span {
       display: inline-block; padding: 6px 14px; border: 1px solid #c8ccd4; border-radius: 999px;
       background: #fff; font-size: 14px; line-height: 1.5; cursor: pointer; user-select: none;
     }
@@ -97,6 +97,7 @@
     .actions-inner { max-width: 760px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .btn { padding: 10px 18px; border-radius: 8px; border: 1px solid #c8ccd4; background: #fff; color: var(--ink); font-size: 15px; cursor: pointer; }
     .btn.primary { background: #06c755; border-color: #06c755; color: #fff; font-weight: bold; }
+    .btn.danger  { color: #b3261e; border-color: #e6a19c; }
     .actions .btn.primary { flex: 1 1 12em; }
 
     /* ---------- 最後の案内 ---------- */
@@ -131,7 +132,7 @@
 
     /* ---------- スマホ ---------- */
     /* 文節改行に未対応のブラウザ（iPhone の Safari など）向け。区切りは JavaScript で入れる */
-    body.phrase-fallback { word-break: keep-all; overflow-wrap: anywhere; }
+    .ph { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 
     /* JavaScript が動かない画面（ファイルのプレビューなど）向けの案内 */
     .nojs { margin: 16px 0; padding: 14px 16px; border: 2px solid #c62828; border-radius: 10px; background: #fdecea; color: #8c1d18; font-weight: bold; }
@@ -171,7 +172,7 @@
   <h2>ご記入のしかた</h2>
   <ol class="howto">
     <li>「ご用意いただくもの」は、準備のチェックリストです。<br>ご返信は不要です。</li>
-    <li>「ご提供いただきたい情報」は、わかる範囲でご記入ください。<br>決まっていない項目は「未定」、申し込み締め切り後に決まる項目は「申し込み後に決まる」を選んでください。空欄でも構いません。</li>
+    <li>「ご提供いただきたい情報」は、わかる範囲でご記入ください。<br>決まっていない項目は「未定」、申し込み締め切り後に決まる項目は「申し込み後に決まる」を選んでください。<br>わからない項目も「未定」を選んでください。</li>
     <li>入力した内容は自動で保存されます。<br>同じスマホ・パソコンで開けば、続きから書けます。</li>
     <li>書き終わったら、画面下の「回答をコピー」を押して、LINE やメールに貼り付けて送ってください。</li>
   </ol>
@@ -501,25 +502,38 @@ load();
 refresh();
 
 // ============================================================
-// 文節での改行（word-break: auto-phrase に未対応のブラウザ向け）
-//   単語に区切り、助詞・句読点・括弧の中身は前の語につなげて、区切りに <wbr> を入れる
+// 文節での改行（word-break: auto-phrase に未対応のブラウザ向け。iPhone の Safari など）
+//   単語に区切り、助詞・句読点・括弧の中身は前の語につなげる。
+//   まとまりごとに「途中で折り返さない箱」（inline-block）に入れ、箱と箱の間でだけ改行させる。
 // ============================================================
 const PHRASE_FALLBACK = !(window.CSS && CSS.supports && CSS.supports("word-break", "auto-phrase"))
   && typeof Intl !== "undefined" && "Segmenter" in Intl;
 const segmenter = PHRASE_FALLBACK ? new Intl.Segmenter("ja", { granularity: "word" }) : null;
+
+const OPEN_RE  = /[「（(『【［]/g;
+const CLOSE_RE = /[」）)』】］]/g;
 
 function phraseChunks(text) {
   const chunks = [];
   let depth = 0;   // 括弧の中にいる深さ（括弧の中は切らない）
   for (const { segment: s } of segmenter.segment(text)) {
     const prev    = chunks.length ? chunks[chunks.length - 1] : null;
-    const isPunct = /^[s、。，．・」）)』】］！？!?：:…〜～]+$/.test(s);
+    const isPunct = /^[\s、。，．・」）)』】］！？!?：:…〜～]+$/.test(s);
     const isKana  = /^[ぁ-ゖー]+$/.test(s);
-    const joinsWord = prev !== null && /[ァ-ヶーA-Za-z0-9-]$/.test(prev) && /^[ァ-ヶーA-Za-z0-9-]/.test(s);
-    const attach = prev !== null && (depth > 0 || isPunct || joinsWord || (isKana && !/[。、！？]$/.test(prev)));
+    const joinsWord = prev !== null && /[ァ-ヶーA-Za-z0-9\-]$/.test(prev) && /^[ァ-ヶーA-Za-z0-9\-]/.test(s);
+    const isPrefix = prev === "ご" || prev === "お";   // 「ご用意」「お知らせ」の接頭語は次の語につなげる
+    const attach = prev !== null && (depth > 0 || isPrefix || isPunct || joinsWord || (isKana && s !== "お" && s !== "ご" && !/[。、！？\s]$/.test(prev)));
     if (attach) chunks[chunks.length - 1] += s; else chunks.push(s);
-    depth += (s.match(/[「（(『【［]/g) || []).length - (s.match(/[」）)』】］]/g) || []).length;
+    depth += (s.match(OPEN_RE) || []).length - (s.match(CLOSE_RE) || []).length;
     if (depth < 0) depth = 0;
+  }
+  // 念のため：開き括弧で終わるまとまりは、その括弧を次のまとまりの頭へ移す（行末に「 が残らないように）
+  for (let i = 0; i < chunks.length - 1; i++) {
+    const m = chunks[i].match(/[「（(『【［]+$/);
+    if (m && chunks[i].length > m[0].length) {
+      chunks[i]     = chunks[i].slice(0, -m[0].length);
+      chunks[i + 1] = m[0] + chunks[i + 1];
+    }
   }
   return chunks;
 }
@@ -527,23 +541,29 @@ function phraseChunks(text) {
 function applyPhraseBreaks(root) {
   if (!PHRASE_FALLBACK) return;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: n => /[ぁ-んァ-ヶ一-龠]/.test(n.nodeValue) && !n.parentElement.closest("script, style, textarea, select, option, [data-phrased]")
+    acceptNode: n => /[ぁ-んァ-ヶ一-龠]/.test(n.nodeValue)
+      && !n.parentElement.closest("script, style, textarea, select, option, button, .opt, .ph")
       ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
   });
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
   for (const node of nodes) {
-    const span = document.createElement("span");
-    span.dataset.phrased = "";
-    phraseChunks(node.nodeValue).forEach((c, i) => {
-      if (i > 0) span.appendChild(document.createElement("wbr"));
-      span.appendChild(document.createTextNode(c));
-    });
-    node.replaceWith(span);
+    const frag = document.createDocumentFragment();
+    for (const chunk of phraseChunks(node.nodeValue)) {
+      // 末尾の空白は箱の外に出す（箱の中だと消えてしまうため）
+      const [, body, space] = chunk.match(/^([\s\S]*?)(\s*)$/);
+      if (body) {
+        const ph = document.createElement("span");
+        ph.className = "ph";
+        ph.textContent = body;
+        frag.appendChild(ph);
+      }
+      if (space) frag.appendChild(document.createTextNode(" "));
+    }
+    node.replaceWith(frag);
   }
 }
 
-if (PHRASE_FALLBACK) document.body.classList.add("phrase-fallback");
 applyPhraseBreaks(document.body);
 
 // ============================================================
@@ -703,7 +723,7 @@ function openModal(title, bodyHtml, buttons) {
   for (const b of buttons) {
     const el = document.createElement("button");
     el.type = "button";
-    el.className = "btn" + (b.primary ? " primary" : "");
+    el.className = "btn" + (b.primary ? " primary" : "") + (b.danger ? " danger" : "");
     el.textContent = b.label;
     el.addEventListener("click", b.onClick);
     btns.appendChild(el);
@@ -785,7 +805,7 @@ function onCopy() {
   if (warns.length || empty.length) {
     openModal("送る前にご確認ください",
       (warns.length ? `<p>次の項目をご確認ください。<br>このままでも送れます。</p>${jumpList(warns, "w", "warns")}` : "")
-      + (empty.length ? `<p>未記入の項目が ${empty.length} 件あります。<br>わからない項目は、空欄のままで構いません。</p>` : ""),
+      + (empty.length ? `<p>未記入の項目が ${empty.length} 件あります。<br>わからない項目は「未定」（または「わからない」）を選んでください。</p>` : ""),
       [
         { label: "このままコピーする", primary: true, onClick: () => { closeModal(); doCopy(); } },
         { label: "戻って直す", onClick: closeModal },
@@ -804,9 +824,15 @@ for (const b of document.querySelectorAll("[data-copy]")) b.addEventListener("cl
 document.getElementById("btnPrint").addEventListener("click", () => window.print());
 
 document.getElementById("btnClear").addEventListener("click", () => {
-  if (!confirm("入力した内容をすべて消します。よろしいですか？")) return;
-  try { localStorage.removeItem(STORE_KEY); } catch { /* 何もしない */ }
-  location.reload();
+  openModal("入力をすべて消しますか？",
+    `<ul class="lines"><li>入力した内容と、機器のチェックがすべて消えます。</li><li>消した内容は元に戻せません。</li></ul>`,
+    [
+      { label: "キャンセル", primary: true, onClick: closeModal },
+      { label: "消す", danger: true, onClick: () => {
+        try { localStorage.removeItem(STORE_KEY); } catch { /* 何もしない */ }
+        location.reload();
+      } },
+    ]);
 });
 </script>
 </body>
