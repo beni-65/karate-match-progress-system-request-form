@@ -159,33 +159,27 @@
 <body>
 <div class="page">
 
-  <h1>空手試合進行システム<br>導入準備のお願い</h1>
+  <h1>空手試合進行システム 導入準備のお願い</h1>
   <p class="lead">大会でシステムをお使いいただくために、ご用意いただきたい機器と、事前にお知らせいただきたい情報をまとめました。</p>
 
   <div class="nojs" id="nojs">
     この画面では、入力欄が表示されません。
-    <p>ファイルのプレビュー画面では、記入できない仕組みになっています。</p>
-    <p>お送りしたリンク（URL）を押して、ブラウザで開いてください。</p>
+    <p>ファイルのプレビュー画面では、記入できない仕組みになっています。お送りしたリンク（URL）を押して、ブラウザで開いてください。</p>
   </div>
 
   <h2>ご記入のしかた</h2>
   <ol class="howto">
-    <li>「ご用意いただくもの」は、準備のチェックリストです。<br>ご返信は不要です。</li>
-    <li>「ご提供いただきたい情報」は、わかる範囲でご記入ください。<br>決まっていない項目は「未定」、申し込み締め切り後に決まる項目は「申し込み後に決まる」を選んでください。<br>わからない項目も「未定」を選んでください。</li>
+    <li>「ご用意いただくもの」は、準備のチェックリストです。ご返信は不要です。</li>
+    <li>「ご提供いただきたい情報」は、わかる範囲でご記入ください。決まっていない項目は「未定」、申し込み締め切り後に決まる項目は「申し込み後に決まる」を選んでください。わからない項目も「未定」を選んでください。</li>
     <li>選んだボタンは、もう一度押すと選択を外せます。</li>
-    <li>入力した内容は自動で保存されます。<br>同じスマホ・パソコンで開けば、続きから書けます。</li>
+    <li>入力した内容は自動で保存されます。同じスマホ・パソコンで開けば、続きから書けます。</li>
     <li>書き終わったら、画面下の「回答をコピー」を押して、LINE やメールに貼り付けて送ってください。</li>
   </ol>
 
   <div class="card" id="respondent"></div>
 
   <h2>ご用意いただくもの（機器・設備）</h2>
-  <ul class="lines">
-    <li>このシステムは、パソコンとスマホのブラウザで動きます。</li>
-    <li>専用の機械やアプリのインストールは必要ありません。</li>
-    <li>会場でインターネットにつながることが、いちばん大切な条件です。</li>
-    <li>「コート数」は、大会で使うコート（試合場）の数です。<br>例：4 コートの大会なら、コート用パソコンは 4 台です。</li>
-  </ul>
+  <p>このシステムは、パソコンとスマホのブラウザで動きます。専用の機械やアプリのインストールは必要ありません。会場でインターネットにつながることが、いちばん大切な条件です。「コート数」は、大会で使うコート（試合場）の数です。例：4 コートの大会なら、コート用パソコンは 4 台です。</p>
   <h3>必ずご用意いただくもの</h3>
   <div id="equip-required"></div>
   <h3>あると安心なもの</h3>
@@ -198,10 +192,7 @@
   <h3>会場の環境</h3>
   <div id="sec-venue"></div>
   <h3>選手・試合のデータ</h3>
-  <ul class="lines">
-    <li>Excel などの表でいただけると助かります。形式は問いません。</li>
-    <li>いただいたデータは、こちらでシステムに登録します。</li>
-  </ul>
+  <p>Excel などの表でいただけると助かります。形式は問いません。いただいたデータは、こちらでシステムに登録します。</p>
   <div id="sec-data"></div>
   <h3>試合ルール</h3>
   <p>大会ごとに異なるため、システムに設定する前に確認させてください。</p>
@@ -212,10 +203,7 @@
 
   <div class="end-card">
     <div class="end-title">ご記入おつかれさまでした</div>
-    <ul class="lines">
-      <li>以上で質問は終わりです。</li>
-      <li>下の「回答をコピー」を押して、<br>LINE やメールに貼り付けて送ってください。</li>
-    </ul>
+    <p>以上で質問は終わりです。下の「回答をコピー」を押して、LINE やメールに貼り付けて送ってください。</p>
     <button type="button" class="btn primary" data-copy>回答をコピー</button>
   </div>
 
@@ -368,7 +356,7 @@ const SECTIONS = [
 // 描画
 // ============================================================
 const esc   = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const lines = arr => arr && arr.length ? `<ul class="lines">${arr.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
+const lines = arr => arr && arr.length ? `<p>${esc(arr.join(""))}</p>` : "";   // 文は続けて 1 つの段落にする
 
 // 機器
 for (const [hostId, list] of Object.entries(EQUIPMENT)) {
@@ -759,7 +747,7 @@ const closeModal = () => { modal.hidden = true; };
 modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
 
 const jumpList = (rows, cls, key) => `<ul class="jump">${rows.map(r =>
-  `<li class="${cls}" data-jump="${r.item.el.dataset.item}"><b>${esc(r.item.title)}</b>${r[key].map(esc).join("<br>")}</li>`).join("")}</ul>`;
+  `<li class="${cls}" data-jump="${r.item.el.dataset.item}"><b>${esc(r.item.title)}</b>${r[key].map(esc).join(" ")}</li>`).join("")}</ul>`;
 
 // ============================================================
 // コピー
@@ -790,18 +778,11 @@ async function doCopy() {
   const head = `<div class="thanks-mark">✓</div>`;
   if (ok) {
     openModal(`${head}ご入力ありがとうございます`,
-      `<ul class="lines">
-        <li>回答をコピーしました。</li>
-        <li>LINE やメールに貼り付けて送ってください。</li>
-        <li>あとで内容を直した場合は、もう一度「回答をコピー」を押してください。</li>
-      </ul>`,
+      `<p>回答をコピーしました。LINE やメールに貼り付けて送ってください。あとで内容を直した場合は、もう一度「回答をコピー」を押してください。</p>`,
       [{ label: "閉じる", primary: true, onClick: closeModal }]);
   } else {
     openModal(`${head}ご入力ありがとうございます`,
-      `<ul class="lines">
-        <li>自動でコピーできませんでした。</li>
-        <li>下の枠の文章を長押しして「すべて選択」→「コピー」し、LINE やメールに貼り付けて送ってください。</li>
-      </ul>
+      `<p>自動でコピーできませんでした。下の枠の文章を長押しして「すべて選択」→「コピー」し、LINE やメールに貼り付けて送ってください。</p>
       <textarea readonly>${esc(text)}</textarea>`,
       [{ label: "閉じる", primary: true, onClick: closeModal }]);
   }
@@ -815,15 +796,15 @@ function onCopy() {
 
   if (errs.length) {
     openModal("入力内容を確認してください",
-      `<p>次の項目に、直していただきたいところがあります。<br>項目を押すと、その場所へ移動します。</p>${jumpList(errs, "e", "errors")}`,
+      `<p>次の項目に、直していただきたいところがあります。項目を押すと、その場所へ移動します。</p>${jumpList(errs, "e", "errors")}`,
       [{ label: "戻って直す", primary: true, onClick: closeModal }]);
     return;
   }
 
   if (warns.length || empty.length) {
     openModal("送る前にご確認ください",
-      (warns.length ? `<p>次の項目をご確認ください。<br>このままでも送れます。</p>${jumpList(warns, "w", "warns")}` : "")
-      + (empty.length ? `<p>未記入の項目が ${empty.length} 件あります。<br>わからない項目は「未定」（または「わからない」）を選んでください。</p>` : ""),
+      (warns.length ? `<p>次の項目をご確認ください。このままでも送れます。</p>${jumpList(warns, "w", "warns")}` : "")
+      + (empty.length ? `<p>未記入の項目が ${empty.length} 件あります。わからない項目は「未定」（または「わからない」）を選んでください。</p>` : ""),
       [
         { label: "このままコピーする", primary: true, onClick: () => { closeModal(); doCopy(); } },
         { label: "戻って直す", onClick: closeModal },
@@ -843,7 +824,7 @@ document.getElementById("btnPrint").addEventListener("click", () => window.print
 
 document.getElementById("btnClear").addEventListener("click", () => {
   openModal("入力をすべて消しますか？",
-    `<ul class="lines"><li>入力した内容と、機器のチェックがすべて消えます。</li><li>消した内容は元に戻せません。</li></ul>`,
+    `<p>入力した内容と、機器のチェックがすべて消えます。消した内容は元に戻せません。</p>`,
     [
       { label: "キャンセル", primary: true, onClick: closeModal },
       { label: "消す", danger: true, onClick: () => {
