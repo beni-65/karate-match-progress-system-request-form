@@ -263,7 +263,7 @@ const EQUIPMENT = {
   "equip-optional": [
     { title: "予備のパソコン", qty: "1 台", desc: ["コート用パソコンが故障したときの交換用。"] },
     { title: "予備の通信手段", qty: "1 台", desc: ["会場の Wi-Fi が切れたときのため。", "モバイル Wi-Fi ルーター、またはスマホのテザリング。"] },
-    { title: "マウス", qty: "コート数", desc: ["画面の操作用。", "主な操作はキーボードでもできるため、なくても進行できます。"] },
+    { title: "マウス", qty: "コート数", desc: ["画面の操作用。", "あると操作しやすくなります。"] },
     { title: "スマホ（招集係用）", qty: "招集係の人数", desc: ["各コートの進み具合を確認します。", "スタッフご自身のスマホで構いません。アプリは不要です。"] },
   ],
 };
@@ -279,9 +279,11 @@ const dataItem = (title, desc) => ({
   fields: [
     { type: "date",  k: "お渡しできる日" },
     { type: "radio", k: "形式", opts: ["Excel", "紙", "その他"] },
+    { type: "text",  k: "その他の形式", ph: "例：CSV、名簿の写真など", showIf: { fi: 1, value: "その他" } },
     { type: "check", k: "ひな形", opts: ["ひな形がほしい"] },
-    { type: "radio", k: "決まっていない場合", opts: ["未定", "申し込み締め切り後に決まる"], status: true },
+    { type: "radio", k: "決まっていない場合", opts: ["未定", "申し込み後に決まる"], status: true },
   ],
+  check: v => v(1) === "その他" && !v(2) ? "「その他」の形式を書いてください。" : "",
 });
 
 const TIME_CLASSES = ["はじめの一歩クラス", "初級クラス", "中級クラス", "上級クラス"];
@@ -397,7 +399,7 @@ function timeTable(prefix) {
 }
 
 function fieldHtml(f, name) {
-  const row = (inner, cls = "") => `<div class="row${cls}"><div class="row-label">${esc(f.k)}</div><div class="control">${inner}</div></div>`;
+  const row = (inner, cls = "") => `<div class="row${cls}"${f.showIf ? ` data-show-if="${name}"` : ""}><div class="row-label">${esc(f.k)}</div><div class="control">${inner}</div></div>`;
   switch (f.type) {
     case "radio":
       return row(`<div class="opts">${f.opts.map(o =>
@@ -451,7 +453,16 @@ for (const sec of SECTIONS) {
 const page = document.body;
 const timeMode = () => page.querySelector('input[name="time_mode"]:checked')?.value ?? "";
 
+// 表示条件つきの欄が、いま表示される状態か
+const fieldVisible = (item, f) => !f.showIf
+  || (page.querySelector(`input[name="${item.names[f.showIf.fi]}"]:checked`)?.value === f.showIf.value);
+
 function refresh() {
+  for (const item of ALL_ITEMS) item.fields.forEach((f, fi) => {
+    if (!f.showIf) return;
+    const rowEl = page.querySelector(`[data-show-if="${item.names[fi]}"]`);
+    if (rowEl) rowEl.style.display = fieldVisible(item, f) ? "" : "none";
+  });
   const mode = timeMode();
   document.getElementById("tg-common").style.display  = mode === "全クラス同じ" ? "" : "none";
   document.getElementById("tg-classes").style.display = mode === "クラスごとに異なる" ? "" : "none";
@@ -636,7 +647,7 @@ function buildText() {
   for (const sec of SECTIONS) {
     out.push("", `【${sec.title}】`);
     for (const item of sec.items) {
-      const parts = item.fields.map((f, fi) => [f.k, fieldText(f, item.names[fi])]).filter(([, v]) => v);
+      const parts = item.fields.map((f, fi) => [f.k, fieldVisible(item, f) ? fieldText(f, item.names[fi]) : ""]).filter(([, v]) => v);
       if (!sec.single) out.push(`■ ${item.title}`);
       if (parts.length === 0) out.push("  （未記入）");
       for (const [k, v] of parts) out.push(`  ${k}：${v}`);
@@ -662,7 +673,7 @@ function visibleTimePrefixes() {
 
 function validateItem(item) {
   const errors = [], warns = [];
-  const v = fi => fieldText(item.fields[fi], item.names[fi]);
+  const v = fi => fieldVisible(item, item.fields[fi]) ? fieldText(item.fields[fi], item.names[fi]) : "";
 
   item.fields.forEach((f, fi) => {
     const name = item.names[fi];
